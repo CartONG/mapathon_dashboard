@@ -16,6 +16,8 @@ interface ChangeSetNode extends Node {
 export class QueryProject {
   static requests: XMLHttpRequest[] = [];
   static timeoutId = -1;
+  private static readonly max429Retries = 3;
+  private static readonly initial429RetryDelay = 3000;
 
   //Function to clear the timeout if any
   private static clearTimeout() {
@@ -64,7 +66,8 @@ export class QueryProject {
   //Function to manage requests and answers
   private static async sendRequest(
     url: string,
-    isJson = true
+    isJson = true,
+    retryCount = 0
   ): Promise<string> {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -84,9 +87,16 @@ export class QueryProject {
             store.setErrorMessage(store.errors.BAD_REQUEST.format(url));
             break;
           case 429:
-            reject(xhr.responseText);
-            // store.emptyLoadingMessage();
-            // store.setErrorMessage(store.errors.TOO_MANY_REQUESTS.format(url));
+            if (retryCount < QueryProject.max429Retries) {
+              window.setTimeout(() => {
+                QueryProject.sendRequest(url, isJson, retryCount + 1).then(
+                  resolve,
+                  reject
+                );
+              }, QueryProject.initial429RetryDelay * 2 ** retryCount);
+            } else {
+              reject(xhr.responseText);
+            }
             break;
           default:
             reject(Error(xhr.responseText));
