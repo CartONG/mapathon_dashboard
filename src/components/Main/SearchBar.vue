@@ -72,7 +72,7 @@ export default class SearchBar extends Vue {
   private endDateTime = store.state.endDateTime.format(
     store.constants.DATETIME_FORMAT
   );
-  private chosenServerURL = store.constants.SERVERS["overpass-api.de"];
+  private chosenServerURL = store.constants.SERVERS["api.fairwaymapper.com"];
   private chosenTaskingManager = "Humanitarian OSM Team";
 
   get taskingManagerSelectionClasses(): string {
